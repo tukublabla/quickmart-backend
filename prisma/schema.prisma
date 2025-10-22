@@ -1,0 +1,88 @@
+// This is your Prisma schema file
+// It defines your database structure (tables and relationships)
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ========== USER MODEL ==========
+// Stores customer information
+model User {
+  id        Int      @id @default(autoincrement())
+  name      String
+  phone     String   @unique  // Phone number must be unique
+  address   String?  // Optional address
+  createdAt DateTime @default(now())
+  
+  orders    Order[]  // One user can have many orders
+}
+
+// ========== PRODUCT MODEL ==========
+// Stores all your grocery products
+model Product {
+  id          Int      @id @default(autoincrement())
+  name        String
+  description String?
+  price       Float
+  oldPrice    Float?   // For showing discounts
+  category    String   // Vegetables, Fruits, Dairy, etc.
+  image       String?  // Image URL
+  inStock     Boolean  @default(true)
+  quantity    Int      @default(0)  // Available quantity
+  unit        String   @default("kg")  // kg, piece, liter, etc.
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  
+  orderItems  OrderItem[]  // Products can be in many orders
+}
+
+// ========== ORDER MODEL ==========
+// Stores customer orders
+model Order {
+  id              Int      @id @default(autoincrement())
+  userId          Int
+  user            User     @relation(fields: [userId], references: [id])
+  
+  customerName    String
+  customerPhone   String
+  deliveryAddress String
+  
+  totalAmount     Float
+  status          String   @default("pending")  // pending, confirmed, out_for_delivery, delivered, cancelled
+  paymentMethod   String   @default("cash")     // cash, online
+  
+  orderItems      OrderItem[]
+  
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+}
+
+// ========== ORDER ITEM MODEL ==========
+// Stores individual items in each order
+model OrderItem {
+  id        Int     @id @default(autoincrement())
+  orderId   Int
+  order     Order   @relation(fields: [orderId], references: [id])
+  
+  productId Int
+  product   Product @relation(fields: [productId], references: [id])
+  
+  quantity  Int
+  price     Float   // Price at time of order (in case prices change later)
+  
+  @@unique([orderId, productId])  // Same product can't be added twice to same order
+}
+
+// ========== ADMIN MODEL (Optional for now) ==========
+// For you to login to admin panel
+model Admin {
+  id        Int      @id @default(autoincrement())
+  username  String   @unique
+  password  String   // Will be encrypted
+  createdAt DateTime @default(now())
+}
